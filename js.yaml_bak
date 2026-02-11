@@ -1,0 +1,71 @@
+name: my-project 
+services:
+  nodejs-app:
+    build: .
+    secrets:
+      - mongouser
+      - mongopassword
+    container_name: nodejs-app
+    ports:
+      - 3000:3000
+    environment:
+       MONGO_INITDB_ROOT_USERNAME_FILE: /run/secrets/mongouser
+       MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongopassword
+       MONGO_DB_USERNAME_FILE: /run/secrets/mongouser
+       MONGO_DB_PWD_FILE: /run/secrets/mongopassword       
+    depends_on:
+      - mongodb
+ 
+  mongodb:
+    image: mongo:8.2.4-noble
+    secrets:
+      - mongouser
+      - mongopassword
+    container_name: mongodb
+    ports:
+      - 27017:27017
+    environment:
+      MONGO_INITDB_ROOT_USERNAME_FILE: /run/secrets/mongouser
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongopassword
+    networks:
+      - mongo-network
+    volumes:
+      - mongo-data:/data/db
+
+  mongo-express:
+    image: mongo-express:1.0.2-18-alpine3.18
+    secrets:
+      - mongouser
+      - mongopassword
+      - meauthuser
+      - meauthpassword
+    container_name: mongo-express
+    restart: always
+    ports:
+     - 8080:8081
+    environment:
+      ME_CONFIG_MONGODB_SERVER: mongodb
+      ME_CONFIG_MONGODB_ADMINUSERNAME_FILE: /run/secrets/mongouser
+      ME_CONFIG_MONGODB_ADMINPASSWORD_FILE: /run/secrets/mongopassword
+      ME_CONFIG_BASICAUTH_USERNAME_FILE: /run/secrets/meauthuser
+      ME_CONFIG_BASICAUTH_PASSWORD_FILE: /run/secrets/meauthpassword
+    networks:
+     - mongo-network
+    depends_on:
+     - mongodb
+
+networks:
+    mongo-network:
+
+volumes: 
+    mongo-data:
+      driver: local
+secrets:
+  meauthpassword:
+    file: ./secrets/meauthpassword.txt 
+  meauthuser: 
+    file: ./secrets/meauthuser.txt
+  mongouser: 
+    file: ./secrets/mongouser.txt
+  mongopassword: 
+    file: ./secrets/mongopassword.txt
